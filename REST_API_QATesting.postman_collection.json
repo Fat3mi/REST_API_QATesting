@@ -1,0 +1,737 @@
+{
+	"info": {
+		"_postman_id": "b71a2752-050f-46a9-8cd0-cdd6b60ffd2c",
+		"name": "REST_API_QATesting",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "26694538"
+	},
+	"item": [
+		{
+			"name": "Product",
+			"item": [
+				{
+					"name": "GetAllProducts",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"\r",
+									"try {\r",
+									"    const response = await pm.sendRequest({\r",
+									"        url: pm.collectionVariables.get(\"BaseURL\"),\r",
+									"        method: \"GET\"\r",
+									"    });\r",
+									"    pm.collectionVariables.set(\"BaseURL\", pm.collectionVariables.get(\"OrginalURL\"));\r",
+									"} catch (err) {\r",
+									"    pm.collectionVariables.set(\"BaseURL\", pm.collectionVariables.get(\"MockURL\"));\r",
+									"}\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();\r",
+									"\r",
+									"pm.test(\"Each product has required keys\", function () {\r",
+									"    const jsonData = pm.response.json();\r",
+									"    jsonData.forEach(product => {\r",
+									"        pm.expect(product).to.have.all.keys('id', 'title', 'slug', 'price', 'description', 'category', 'images', 'creationAt', 'updatedAt');\r",
+									"    });\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate data types\", function () {\r",
+									"    const jsonData = pm.response.json();\r",
+									"    jsonData.forEach(product => {\r",
+									"        pm.expect(product.id).to.be.a('number');\r",
+									"        pm.expect(product.title).to.be.a('string');\r",
+									"        pm.expect(product.price).to.be.a('number');\r",
+									"        pm.expect(product.description).to.be.a('string');\r",
+									"        pm.expect(product.category).to.be.an('object');\r",
+									"        pm.expect(product.images).to.be.an('array');\r",
+									"    });\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Date fields are in ISO 8601 format\", function () {\r",
+									"    const jsonData = pm.response.json();\r",
+									"    jsonData.forEach(product => {\r",
+									"        pm.expect(product.creationAt).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.\\d{3}Z$/);\r",
+									"        pm.expect(product.updatedAt).to.match(/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.\\d{3}Z$/);\r",
+									"    });\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Images contain valid URLs\", function () {\r",
+									"    const jsonData = pm.response.json();\r",
+									"    jsonData.forEach(product => {\r",
+									"        product.images.forEach(image => {\r",
+									"            pm.expect(image).to.be.a('string').that.matches(/^https?:\\/\\/.+/);\r",
+									"        });\r",
+									"    });\r",
+									"});\r",
+									"\r",
+									"\r",
+									"const filteredProducts = response.filter(product =>{if(product.category.id === response[3].category.id)return product;});\r",
+									"\r",
+									"if(filteredProducts.length >= 2){\r",
+									"pm.environment.set(\"Cat_ID\", filteredProducts[1].category.id);\r",
+									"pm.environment.set(\"ID\", filteredProducts[1].id);\r",
+									"pm.environment.set(\"Slug\", filteredProducts[1].slug);\r",
+									"}\r",
+									"else {\r",
+									"    console.log('Failed')\r",
+									"}\r",
+									"\r",
+									"\r",
+									"let html = `\r",
+									"    <h2 style=\"color: #ADD8E6;\">Filtered Products</h2>\r",
+									"    <table style=\"width: 100%; border-collapse: collapse; background: #fff;\">\r",
+									"        <thead>\r",
+									"            <tr>\r",
+									"                <th style=\"border: 1px solid #ddd; padding: 8px;\">ID</th>\r",
+									"                <th style=\"border: 1px solid #ddd; padding: 8px;\">Slug</th>\r",
+									"            </tr>\r",
+									"        </thead>\r",
+									"        <tbody>\r",
+									"`;\r",
+									"\r",
+									"filteredProducts.forEach(product => {\r",
+									"    html += `\r",
+									"            <tr>\r",
+									"                <td style=\"border: 1px solid #ddd; padding: 8px;\">${product.category.id}</td>\r",
+									"                <td style=\"border: 1px solid #ddd; padding: 8px;\">${product.slug}</td>\r",
+									"            </tr>\r",
+									"    `;\r",
+									"});\r",
+									"\r",
+									"html += `\r",
+									"        </tbody>\r",
+									"    </table>\r",
+									"`;\r",
+									"\r",
+									"pm.visualizer.set(html);\r",
+									"\r",
+									"pm.execution.setNextRequest(\"GetProductsById\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/api/v1/products",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"products"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetProductsById",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"pm.test(\"ID is a Number\", ()=>{\r",
+									"    pm.expect(pm.environment.get(\"ID\")).to.be.a('number');\r",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();\r",
+									"\r",
+									"pm.test(\"Showing Product is Same\", ()=>{\r",
+									"    pm.expect(response.slug).to.be.equal(pm.environment.get(\"Slug\"));\r",
+									"})\r",
+									"\r",
+									"pm.visualizer.set(`\r",
+									"<div style=\"background: #ddd; padding: 2px;\">\r",
+									"<h2>${response.title}</h2>\r",
+									"<ul>\r",
+									"<li>ID : ${response.id}</li>\r",
+									"<li>Slug : ${response.slug}</li>\r",
+									"<li>Price : ${response.price}</li>\r",
+									"<li>Desc : ${response.description}</li>\r",
+									"</ul>\r",
+									"</div>\r",
+									"`);\r",
+									"\r",
+									"pm.execution.setNextRequest(\"GetProductsBySlug\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/api/v1/products/:id",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"products",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{ID}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetProductsBySlug",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();\r",
+									"\r",
+									"pm.test(\"Showing Product is Same\", ()=>{\r",
+									"    pm.expect(response.id).to.be.equal(pm.environment.get(\"ID\"));\r",
+									"})\r",
+									"\r",
+									"pm.visualizer.set(`\r",
+									"<div style=\"background: #ddd; padding: 2px;\">\r",
+									"<h2>${response.title}</h2>\r",
+									"<ul>\r",
+									"<li>ID : ${response.id}</li>\r",
+									"<li>Slug : ${response.slug}</li>\r",
+									"<li>Price : ${response.price}</li>\r",
+									"<li>Desc : ${response.description}</li>\r",
+									"</ul>\r",
+									"</div>\r",
+									"`);\r",
+									"\r",
+									"pm.execution.setNextRequest(\"CreateProducts\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"pm.test(\"ID is a Number\", ()=>{\r",
+									"    pm.expect(pm.environment.get(\"Slug\")).to.be.a('string');\r",
+									"});"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/api/v1/products/slug/:slug",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"products",
+								"slug",
+								":slug"
+							],
+							"variable": [
+								{
+									"key": "slug",
+									"value": "{{Slug}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "CreateProducts",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();\r",
+									"\r",
+									"pm.test(\"Product be created successfully\", function () {\r",
+									"    pm.response.to.not.status(400);\r",
+									"    pm.response.to.have.status(201);\r",
+									"\r",
+									"    pm.environment.set(\"Ps5-ID\", response.id);\r",
+									"    pm.environment.set(\"Ps5-title\", response.title);\r",
+									"});\r",
+									"\r",
+									"\r",
+									"pm.execution.setNextRequest(\"UpdateProductWithId\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"title\": \"Play Station 5\",\r\n    \"price\": 12000,\r\n    \"description\": \"The PlayStation 5 Pro offers enhanced graphics, faster load times, and an immersive gaming experience with 4K support and advanced ray tracing.\",\r\n    \"categoryId\": {{Cat_ID}},\r\n    \"images\": [\r\n        \"https://imgur.com/cHddUCu\",\r\n        \"https://imgur.com/xyz1234\",\r\n        \"https://imgur.com/abc5678\"\r\n    ]\r\n}\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{BaseURL}}/api/v1/products/",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"products",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "UpdateProductWithId",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();\r",
+									"\r",
+									"pm.test(\"Product Updated successfully\", function () {\r",
+									"    pm.response.to.not.status(400);\r",
+									"    pm.response.to.not.status(500);\r",
+									"    pm.response.to.have.status(201);\r",
+									"\r",
+									"});\r",
+									"\r",
+									"\r",
+									"\r",
+									"pm.execution.setNextRequest(\"DeleteProductWithId\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"title\": \"Play Station 5\",\r\n    \"price\": 799,\r\n    \"description\": \"The PlayStation 5 Pro offers enhanced graphics, faster load times, and an immersive gaming experience with 4K support and advanced ray tracing.\",\r\n    \"categoryId\": {{Cat_ID}},\r\n    \"images\": [\r\n        \"https://imgur.com/cHddUCu\",\r\n        \"https://imgur.com/xyz1234\",\r\n        \"https://imgur.com/abc5678\"\r\n    ]\r\n}\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{BaseURL}}/api/v1/products/:id",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"products",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{Ps5-ID}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "DeleteProductWithId",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const Response = pm.response.text();\r",
+									"const ps5Title = pm.environment.get(\"Ps5-title\");\r",
+									"\r",
+									"pm.test(\"Response in OK\", function () {\r",
+									"    pm.response.to.have.status(200);\r",
+									"});\r",
+									"\r",
+									"pm.test(`Product ${ps5Title} Deleted successfully`, ()=>{\r",
+									"    pm.expect(Response).to.equal(\"true\");\r",
+									"});\r",
+									"\r",
+									"pm.execution.setNextRequest(\"GetProductRelatedById\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/api/v1/products/:id",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"products",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{Ps5-ID}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "PaginationProduct",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"\r",
+									"pm.test(\"Response is in JSON format\", ()=> {\r",
+									"    pm.response.to.be.json;\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response contains an array of products\", ()=> {\r",
+									"    const jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.be.an('array').that.is.not.empty;\r",
+									"});\r",
+									"\r",
+									"\r",
+									"pm.test(\"Number of products is correct\", ()=> {\r",
+									"    const jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.length).to.equal(5);\r",
+									"});\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/api/v1/products?offset=0&limit=5",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"products"
+							],
+							"query": [
+								{
+									"key": "offset",
+									"value": "0"
+								},
+								{
+									"key": "limit",
+									"value": "5"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetProductRelatedById",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();\r",
+									"\r",
+									"pm.test(\"Validate data types\", ()=> {\r",
+									"    const response = pm.response.json();\r",
+									"    response.forEach(product => {\r",
+									"        pm.expect(product.id).to.be.a('number');\r",
+									"        pm.expect(product.title).to.be.a('string');\r",
+									"        pm.expect(product.price).to.be.a('number');\r",
+									"        pm.expect(product.description).to.be.a('string');\r",
+									"        pm.expect(product.category).to.be.an('object');\r",
+									"        pm.expect(product.images).to.be.an('array');\r",
+									"    });\r",
+									"});\r",
+									"\r",
+									"response.forEach(product=>{\r",
+									"    let numId = Number(pm.environment.get(\"Cat_ID\"))\r",
+									"    pm.test(`Product ${product.title} has a valid category`, ()=> {\r",
+									"        pm.expect(product.category.id).to.be.equal(numId); });\r",
+									"});\r",
+									"\r",
+									"pm.execution.setNextRequest(\"GetProductRelatedBySlug\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/api/v1/products/:id/related",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"products",
+								":id",
+								"related"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "{{ID}}"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "GetProductRelatedBySlug",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();\r",
+									"\r",
+									"pm.test(\"Validate data types\", function () {\r",
+									"    response.forEach(product => {\r",
+									"        pm.expect(product.id).to.be.a('number');\r",
+									"        pm.expect(product.title).to.be.a('string');\r",
+									"        pm.expect(product.price).to.be.a('number');\r",
+									"        pm.expect(product.description).to.be.a('string');\r",
+									"        pm.expect(product.category).to.be.an('object');\r",
+									"        pm.expect(product.images).to.be.an('array');\r",
+									"    });\r",
+									"});\r",
+									"\r",
+									"response.forEach(product=>{\r",
+									"    let slugName = product.title\r",
+									"    .replace(/[:\\s.]+/g, \"-\").replace(/-+/g, \"-\").toLowerCase(); \r",
+									"    pm.test(`Product ${product.title} has a valid Slug`, ()=> {\r",
+									"        pm.expect(product.slug).to.be.equal(slugName); });\r",
+									"});\r",
+									"\r",
+									"pm.execution.setNextRequest(\"PaginationProduct\");\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{BaseURL}}/api/v1/products/slug/:slug/related",
+							"host": [
+								"{{BaseURL}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"products",
+								"slug",
+								":slug",
+								"related"
+							],
+							"variable": [
+								{
+									"key": "slug",
+									"value": "{{Slug}}"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"exec": [
+							"pm.test(\"Base URL IS Correct\", ()=>{\r",
+							"    let url = pm.environment.get(\"BaseURL\")\r",
+							"    if(url === \"https://api.escuelajs.co\")return true;\r",
+							"\r",
+							"    return false;\r",
+							"});\r",
+							"\r",
+							"try {\r",
+							"    const response = await pm.sendRequest({\r",
+							"        url: \"https://fakeapi.platzi.com/\",\r",
+							"        method: \"GET\"\r",
+							"    });\r",
+							"    pm.test(\"fakeapi.platzi Website is Available\", () => {\r",
+							"        pm.expect(response.code).to.equal(200);\r",
+							"    });\r",
+							"} catch (err) {\r",
+							"    pm.test(\"fakeapi.platzi Website Not Available\", () => {\r",
+							"        pm.expect.fail(\"Request failed with error: \" + err.message);\r",
+							"    });\r",
+							"}\r",
+							"\r",
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"exec": [
+							""
+						]
+					}
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "BaseURL",
+			"value": "https://api.escuelajs.co",
+			"type": "string"
+		},
+		{
+			"key": "MockURL",
+			"value": "https://ebd62e6b-a958-40b7-bd10-480e741d1fa4.mock.pstmn.io",
+			"type": "string"
+		},
+		{
+			"key": "OrginalURL",
+			"value": "https://api.escuelajs.co",
+			"type": "string"
+		}
+	]
+}
